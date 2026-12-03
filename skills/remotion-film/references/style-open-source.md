@@ -6,9 +6,8 @@ metadata:
 
 # 开源项目衍生风格（08–12）· 落地手册
 
-> 与 style-7-methods.md 的 7 个基础风格互补。样张见
-> [assets/style-samples.html](../assets/style-samples.html)。每个来源都是真实开源项目，
-> 可直接读其仓库/官网提炼更多组件细节。
+> 与 style-7-methods.md 的 7 个基础风格互补，两份都是按气质查询的 Remotion 落地手册
+> （风格选型已统一走 code-animation-prompts 的 341 风格库，本手册只管实现）。
 
 ## 08 · Neo-Brutalism 新粗野主义
 

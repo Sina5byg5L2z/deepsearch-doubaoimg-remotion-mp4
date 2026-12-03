@@ -1,6 +1,6 @@
 ---
 name: remotion-film
-description: Remotion 代码合成视频工程指南：工程结构、timeline 构建器、TTS 时长对齐与声画同步、12 种代码画风方法论（7 基础 + 5 开源衍生）、剪辑手法强化指南（反 AI 味纪律）。当用户要用代码/React 合成视频、搭建 Remotion 工程，或要做"代码画视频"风格选型时使用。触发词：Remotion、代码画视频、合成视频、视频工程、风格样板。
+description: Remotion 代码合成视频工程指南：工程结构、timeline 构建器、TTS 时长对齐与声画同步、两份按气质查询的风格落地手册（含开源项目映射）、剪辑手法强化指南（反 AI 味纪律）。风格选型统一走 code-animation-prompts 的 341 风格库。当用户要用代码/React 合成视频、搭建 Remotion 工程时使用。触发词：Remotion、代码画视频、合成视频、视频工程。
 license: MIT
 metadata:
   version: "2.2"
@@ -89,20 +89,36 @@ Config.setHardwareAcceleration('if-possible');    // 硬件编码，不支持时
 
 ## 风格选择
 
-**用户已在 Step 0 用样板页选定风格**（`assets/style-samples.html`，12 种风格可视样张：
-①–⑦ 基础风格 + ⑧–⑫ 开源项目衍生风格，工程约定里有「风格编号 + 主题适配说明」，照此执行，不要再让用户重选）。
-基础 7 风格的方法论见 [`references/style-7-methods.md`](references/style-7-methods.md)
-（像素风 / 老电视 / 手绘绘本 / 3D / 产品宣传片 / 知识科普 / 自由发挥）；
-开源衍生 5 风格的落地手册见 [`references/style-open-source.md`](references/style-open-source.md)
-（⑧ Neo-Brutalism ← neobrutalism.dev / ⑨ Geist 暗色极简 ← vercel/geist /
-⑩ Aceternity 发光渐变 ← Aceternity UI / ⑪ Rough.js 草图黑板 ← roughjs /
-⑫ 数据大屏 ← ECharts 生态，含 Remotion 动效落地要点与混搭规则）。
+**风格来源 = [`code-animation-prompts`](../code-animation-prompts/SKILL.md) 的 341 风格库**（2026-11-04 起
+取代原 12 风格样板页 `assets/style-samples.html`，该文件已删除）。用户已在 research-to-video Step 0
+定稿「风格编号 + 名称 + 主题适配说明」，照此执行，不要再让用户重选。
+
+**两份落地手册按气质查询**（只管 Remotion 怎么实现，不管选什么风格）——341 库里选中的风格
+若与下列气质相近，就查对应手册拿实现要点（色板构造/字体/动效 API/质感叠加）：
+
+- [`references/style-7-methods.md`](references/style-7-methods.md)：像素 / 复古电视 / 手绘绘本 / 3D /
+  产品宣传片 / 印刷排版（知识科普）/ 自由发挥
+- [`references/style-open-source.md`](references/style-open-source.md)：Neo-Brutalism ← neobrutalism.dev /
+  Geist 暗色极简 ← vercel/geist / Aceternity 发光渐变 ← Aceternity UI /
+  Rough.js 草图黑板 ← roughjs / 数据大屏 ← ECharts 生态（含混搭规则）
+
 风格要点：
 
 - **一种风格贯彻全片**，配色 ≤ 4 主色 + 1 强调色，字体 1 标题 + 1 正文
 - **质感用叠加层**：画完内容层，上面套扫描线/纸纹/暗角层，两层解耦
 - **手机优先**：主体大、字大、元素少，所有自检包含"缩到手机大小还认得出吗"
 - 配乐/动效同源：动效切点落在 BPM 网格上
+
+**现成绘制函数库（[`code-animation-prompts`](../code-animation-prompts/SKILL.md) skill，2026-11-04 接入）**：
+单个特效镜头（水墨晕开、字雨、粒子、大字冲击等）不必手写——A–G 系列自带 Canvas 绘制函数
+`S.X(c, w, h, t, s)`（t 秒、s 为状态对象、固定种子确定性渲染），包一层 Remotion 组件即可嵌入：
+
+```jsx
+const t = useCurrentFrame() / fps;
+useEffect(() => { drawFn(canvasRef.current.getContext('2d'), width, height, t, stateRef.current); }, [t]);
+```
+
+先用 `python "<skill根>/scripts/styles.py" search <关键词>` 选风格，整段动画镜头也可走其 `renderAt(t)` 接口 + `render_video.py` 先导出 MP4 再当素材混入。
 
 ## 外部字体加载（日文/中文字体）
 
@@ -125,8 +141,7 @@ https://github.com/Quriosity-agent/remotion-prompts（含中文分类版）。
 
 | 路径 | 用途 |
 |---|---|
-| [`assets/style-samples.html`](assets/style-samples.html) | Step 0 风格样板选择页（12 种，含 AI 自动匹配矩阵）——开工前必须 present 给用户 |
 | [`scripts/build-timeline.mjs`](scripts/build-timeline.mjs) | timeline.json 通用构建器：帧量化 + 字幕自动换行 + 章节进度 |
 | [`references/editing-craft.md`](references/editing-craft.md) | 剪辑手法纪律 12 节 + 渲染前自检清单（写场景组件前必读） |
-| [`references/style-7-methods.md`](references/style-7-methods.md) | 基础 7 风格方法论（①–⑦） |
-| [`references/style-open-source.md`](references/style-open-source.md) | 开源衍生 5 风格（⑧–⑫）落地手册与混搭规则 |
+| [`references/style-7-methods.md`](references/style-7-methods.md) | 落地手册 A（像素/复古电视/手绘绘本/3D/产品宣传/印刷排版） |
+| [`references/style-open-source.md`](references/style-open-source.md) | 落地手册 B（Neo-Brutalism/Geist 暗色/发光渐变/Rough.js 黑板/数据大屏）+ 混搭规则 |

@@ -17,7 +17,7 @@ set -u
 export PATH="/c/Program Files/Git/usr/bin:$PATH"
 FF="$(command -v ffmpeg)"
 
-echo $$ > ./run-illus.pid   # 自身 PID，供 watch-bg.mjs --pid-file 检测存活
+echo $$ > ./run-illus.pid   # 自身 PID 记录（存活性以日志增长为准，见 bg-task-sop）
 
 FAILED=""
 DONE=0

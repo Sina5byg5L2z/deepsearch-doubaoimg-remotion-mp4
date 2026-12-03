@@ -4,7 +4,7 @@
 
 > 整套流程已在真实项目（RADWIMPS 乐队专题视频，31 个场景、31000+ 帧、5.5 分钟成片）中完整跑通并多次迭代，每个环节的规则都来自实战踩坑后的复盘，不是理论方法论。
 >
-> 当前版本 **v2.2**，含 6 个 skill（1 个编排层 + 5 个阶段 skill）。
+> 当前版本 **v2.3**，含 7 个 skill（1 个编排层 + 5 个阶段 skill + 1 个渲染前置门禁）。
 
 ## 流水线总览
 
@@ -27,6 +27,7 @@
 | [`skills/doubao-images`](skills/doubao-images/SKILL.md) | 03 插画生成 | 豆包 CDP 自动化脚本、批量重试与断点续跑、插画提示词模板、水印裁剪 |
 | [`skills/remotion-film`](skills/remotion-film/SKILL.md) | 04 视频合成 | 工程结构、timeline 构建器、声画同步硬规则、**12 种风格样板**（7 基础 + 5 个开源项目衍生：Geist/Neo-Brutalism/Aceternity/roughjs/ECharts）、剪辑手法强化指南 |
 | [`skills/remotion-render-delivery`](skills/remotion-render-delivery/SKILL.md) | 05 渲染交付 | 渲染前检查清单、日志看门狗、渲染监控网页、ffmpeg 混音封装坑、抽帧 QA、发布包 |
+| [`skills/remotion-render-preflight`](skills/remotion-render-preflight/SKILL.md) | 05 渲染前置门禁 | 两层检查：管线冒烟 + **内容级质量门**（检验片全量抽帧、观众视角验收清单）。**质量门全绿才允许启动全片渲染，评判标准 = 过门后一次全量渲染不再有任何问题**；ffmpeg 抽帧验证不限轮、起 Chrome 的验证限轮防压机 |
 
 每个 skill 目录里的 `SKILL.md` 都是独立可用的 Agent skill（含 `name` / `description` / `license` frontmatter），既可以在一个 Agent 会话里按 调研→文案→插画→合成→渲染 串成完整流水线，也可以单独取用某一环。
 
@@ -44,6 +45,7 @@ deepsearch-doubaoimg-remotion-mp4/
 │   │                               #     + assets/style-samples.html（12 风格样板选择页）
 │   └── remotion-render-delivery/   # 05：SKILL.md + scripts/（watch-bg / finish-chain / 混音 / 封装）
 │                                   #     + render-monitor/（渲染进度监控网页）
+│   └── remotion-render-preflight/  # 05：SKILL.md（渲染前两层检查清单 + 内容级质量门判定）
 ├── examples/radwimps/              # 真实案例中间产物：文案 / prompts.txt / durations.json / 发布信息包
 ├── .gitattributes                  # 统一 LF 换行（.sh 必须 LF，否则 Git Bash 下报 $'\r'）
 ├── .gitignore
@@ -62,6 +64,7 @@ deepsearch-doubaoimg-remotion-mp4/
 | doubao-images | `video-script` 的提示词纪律；`remotion-render-delivery` 的 `watch-bg.mjs`（看护） | 自备后台任务看护方式 |
 | remotion-film | `video-script` 的 `scripts/align-subs.mjs`（字幕句级对齐） | 用估算 t 出字幕，会有句级早出/晚出偏差 |
 | remotion-render-delivery | 无强制依赖（脚本自带完整能力） | — |
+| remotion-render-preflight | 无强制依赖（ffmpeg 抽帧用系统安装的 ffmpeg） | — |
 
 ## 亮点：实战沉淀的硬规则（踩坑换来的）
 
@@ -69,7 +72,7 @@ deepsearch-doubaoimg-remotion-mp4/
 - **文案侧**：钩子五类选型 + 台词节奏 4–4.5 字/秒硬指标 + 六项自检 + 反 AI 味清单（禁列表腔/空洞排比）
 - **插画侧**：豆包免费生图 + 常驻 Chrome CDP 全自动（登录一次、后续零人工）、提示词强制「画面无文字」、ffmpeg 裁水印
 - **合成侧**：反 AI 味剪辑纪律（每 1.5–3s 一个视觉事件、3 层视差、禁 linear、stagger 进场、声画同步）
-- **渲染侧**：TEMP 指持久目录防白跑、日志看门狗自动 kill 挂起的 node（Windows 下 Remotion 渲完不退出）、pre-encode.mp4 失败回收、渲染监控网页、抽帧 QA 硬环节
+- **渲染侧**：TEMP 指持久目录防白跑、日志看门狗自动 kill 挂起的 node（Windows 下 Remotion 渲完不退出）、pre-encode.mp4 失败回收、渲染监控网页、抽帧 QA 硬环节、**内容级质量门**（检验片 `--scale=0.75` 一次渲染 + ffmpeg 全量抽帧 + 观众视角四项清单，全绿才准跑全片——2026-12 黑字压深底事故后的规则重构：检查清单第一项固定为观众可读性，缩略图禁止作为验收依据）
 - **音频侧**：帧量化 timeline（视频/音频同一组整数帧，机制上排除漂移）、混音偏移单一来源（直接读 timeline.json，禁止重新累加）、ffmpeg `adelay` 替代 `amix` 的 itsoffset 陷阱、两遍 loudnorm、TTS 音色漂移的根治方案
 
 ## 快速开始

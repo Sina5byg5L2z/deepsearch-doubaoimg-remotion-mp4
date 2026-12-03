@@ -9,7 +9,7 @@ metadata:
 
 # 阶段 5 · 渲染 · QA · 交付
 
-> 输入：Remotion 工程 + `timeline.json`（[`remotion-film`](../remotion-film/SKILL.md) 产出）+ TTS wav ｜ 产出：`成片.mp4`、`cover.png`、`发布信息包.md`、`qa/` 抽帧 ｜ 依赖：系统 ffmpeg/ffprobe、Node ≥ 18；本 skill 的 `watch-bg.mjs` 也是其他阶段后台任务的通用看护工具。
+> 输入：Remotion 工程 + `timeline.json`（[`remotion-film`](../remotion-film/SKILL.md) 产出）+ TTS wav ｜ 产出：`成片.mp4`、`cover.png`、`发布信息包.md`、`qa/` 抽帧 ｜ 依赖：系统 ffmpeg/ffprobe、Node ≥ 18；后台任务统一走独立 skill [`bg-task-sop`](../bg-task-sop/SKILL.md)（watch-bg.mjs 真身在那里）。
 
 > 本清单每一条都是实战踩坑换来的硬规则：20 分钟渲染白跑、机器死机、链条假死都发生过。
 
@@ -65,44 +65,14 @@ node render-monitor/server.mjs --dir <渲染日志目录> --port 8788
 ```
 自动发现目录里全部 *.log（按文件名前缀+内容自动识别渲染/步骤类型，新增日志前缀无需改代码），解析 "Rendered N/M, time remaining" 与通用 XXX_EXIT=n 标记。
 
-## 后台任务标准流程（唯一方式，2026-10-12 修订：不依赖任何推送通知）
+## 后台任务标准流程（2026-10-23 已抽为独立 skill）
 
-继续 = 前台跑一条命令阻塞到日志出现退出标记才退出——前台命令 + 退出码是所有工具
-都有的能力，能否接收推送通知都能接力：
-
-```
-① 提交     run_in_background（或任何可用的后台方式）跑任务，日志重定向到唯一文件；
-           任务收尾必须输出标记：成功 echo "BG_SUCCESS <任务> output=<路径>"
-                               失败 echo "BG_FAIL <任务> reason=<一句话>"
-② 健康门   前台跑一次 watcher 确认"正常运行"，通过才允许下一步：
-           node scripts/watch-bg.mjs --log task.log --gate --check-every 5 \
-             --progress "Rendered ([0-9]+)/"
-           输出 BG_HEALTHY gate-passed（exit 0）→ 才进入下一步；
-           BG_FAIL / BG_HANG → 立即读日志尾部定位处理，不许带病继续
-③ 继续     需要结果时前台跑同一条命令（不加 --gate），阻塞到出定论：
-           node scripts/watch-bg.mjs --log task.log --timeout 3600 \
-             --progress "Rendered ([0-9]+)/"
-           出口只有四种，永远不会"不知道"：
-           BG_SUCCESS（exit 0）/ BG_FAIL（exit 1）/ BG_HANG（exit 2：日志停摆或始终未出现——
-           后者多半是重定向目录不存在或任务没起来，见渲染前清单第 5 条）/
-           BG_RUNNING（exit 4，到 --timeout 还在跑 → 重跑同一条命令继续等）
-④ 渲染类   照旧同时开监控网页（见上节）
-```
-
-规则：
-
-- **watcher 无状态**：每次启动从头扫一遍日志（代价可忽略），所以接力 = 重跑同一条命令。
-  工具前台时限短就把 `--timeout` 调小于自己的前台时限，BG_RUNNING 后重跑即可；
-  已出定论的任务重跑会立即返回（标记在日志里）。
-- **所有后台任务必须带收尾标记**——没有 BG_SUCCESS/BG_FAIL 的后台任务 = 违规，不许提交。
-- **全程禁止**：向对话转述过程信息、sleep 循环轮询。watcher 本身就是阻塞式单命令，不算轮询。
-- watcher 检测的都是事实：日志新增行（标记/进度计数）+ 日志是否在增长。
-  默认参数 `--check-every 15 --hang-seconds 90 --stall-limit 2`（渲染建议
-  `--progress "Rendered ([0-9]+)/"`）；健康门建议 `--check-every 5 --timeout 300`。
-- **不做 PID 检测**（Windows 下 bash/Node/PowerShell 的 PID 语义互不兼容，坑大于收益）：
-  存活 = 日志仍在增长；静默死亡会判 BG_HANG，处理动作与失败相同。
-- Remotion 渲染链的 `rend()` 看门狗保留（它就是前台检测日志标记的阻塞函数）；
-  其余一切后台任务一律走 watch-bg.mjs。
+一切后台任务（含渲染提交、抽帧、混音）统一按独立 skill
+[`bg-task-sop`](../bg-task-sop/SKILL.md) 执行：提交带 `BG_SUCCESS`/`BG_FAIL` 行级收尾标记 →
+健康门验活 → 前台阻塞 watcher 或已实测通知等定论（BG_SUCCESS/BG_FAIL/BG_HANG/BG_RUNNING
+四态出口），跨 Agent 平台通用、不依赖任何推送通知、禁止 sleep 等待与幻觉通知。
+本 skill 的 `rend()` 看门狗仅保留用于渲染链；其余一切后台任务一律走 bg-task-sop 的
+watch-bg.mjs。
 
 ## 失败恢复（禁止直接重渲）
 
@@ -166,7 +136,7 @@ done < qa_times.txt   # 覆盖每个场景中段 + 字幕密集段
 
 | 路径 | 用途 |
 |---|---|
-| [`scripts/watch-bg.mjs`](scripts/watch-bg.mjs) | 后台任务看护（`BG_SUCCESS`/`BG_FAIL`/`BG_HANG`/`BG_RUNNING` + `--gate` 健康门），其他阶段的后台任务也统一用它 |
+| [`scripts/watch-bg.mjs`](../bg-task-sop/scripts/watch-bg.mjs) | 后台任务看护（`BG_SUCCESS`/`BG_FAIL`/`BG_HANG`/`BG_RUNNING` + `--gate` 健康门）——**真身已迁至 [`bg-task-sop`](../bg-task-sop/SKILL.md)**，其他阶段的后台任务也统一用它 |
 | [`scripts/finish-chain.sh`](scripts/finish-chain.sh) | 渲染链封装：`rend()` 看门狗 + 混音 + 封装，一条龙跑完 |
 | [`scripts/build-audio-mix.mjs`](scripts/build-audio-mix.mjs) | 混音：偏移读 timeline.json、`adelay` 定位、补静音、两遍 loudnorm、输出前 `SYNC_CHECK` |
 | [`scripts/post.sh`](scripts/post.sh) | 成片封装：`--muted` 视频 + 混音 wav → final.mp4 |

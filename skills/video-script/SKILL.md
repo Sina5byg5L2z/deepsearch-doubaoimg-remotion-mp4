@@ -9,12 +9,12 @@ metadata:
 
 # 阶段 2 · 文案与分镜
 
-> 输入：阶段 1 的 `FINAL_调研报告.md` + Step 0 已定稿的风格 ｜ 产出：`视频文案.md`、`分镜表.md`、`subs/*.json`、`prompts.txt`、`发布信息包.md` ｜ 依赖：[`remotion-film`](../remotion-film/SKILL.md) 的风格样板页（Step 0 必用）。
+> 输入：阶段 1 的 `FINAL_调研报告.md` + Step 0 已定稿的风格 ｜ 产出：`视频文案.md`、`分镜表.md`、`subs/*.json`、`prompts.txt`、`发布信息包.md` ｜ 依赖：Step 0 的 341 风格库定稿结果（[`code-animation-prompts`](../code-animation-prompts/SKILL.md)）。
 
 ## 前置条件（BLOCKING）
 
-- **Step 0 风格已确定**：用户手动指定，或「AI 自动匹配」模式下调研结束时已宣布（风格 + 理由）。
-  （样板页 `../remotion-film/assets/style-samples.html`）
+- **Step 0 风格已确定**：用户手动指定（341 挑选器导出清单），或「AI 自动匹配」模式下调研结束时已宣布
+  （风格编号 + 理由，检索与矩阵见 [`research-to-video`](../research-to-video/SKILL.md) Step 0）。
   文案的幕结构、提示词前缀都依赖风格；没确定风格就动笔，返工风险全在下游。
 - 文案口播气质也要匹配风格：像素/复古电视适合冷静叙事腔，手绘绘本适合温和讲述腔，
   自由发挥适合快节奏强观点腔——开场 3 秒的钩子写法随风格变。
@@ -123,7 +123,8 @@ Q版漫画人物，构图简洁大量留白。
 
 - **画面里绝不出现文字**——AI 生图的文字必然乱码，文字全部由 Remotion 代码层叠加。
 - 提示词只描述"看得见的东西"：人物在做什么、有哪些道具、光线氛围。
-- 风格模板可整体替换（像素风/复古电视/水墨…见 [`remotion-film`](../remotion-film/SKILL.md) 的 12 种风格方法论：7 基础 + 5 开源衍生），
+- 风格模板可整体替换（像素/复古电视/水墨/手绘…341 风格库任选，
+  见 [`code-animation-prompts`](../code-animation-prompts/SKILL.md)），
   但前缀后缀纪律不变。
 
 ## TTS 与时长表
@@ -144,8 +145,38 @@ Q版漫画人物，构图简洁大量留白。
 - **timeline 的段落时长以 TTS 实测时长为准**，不是文案字数估算。
 - 多段 TTS 音色漂移的根治：用 voiceclone（参考音频锁音色），或全片用同一预置音色。
 
+### 混合语种文案（日语/韩语等）· 整句路由
+
+文案含小语种时的默认管线（2026-11-09 起，CosyVoice3 已本地部署于 `C:/models/Fun-CosyVoice3-0.5B`）：
+**按整句路由，句内不按语种再拆**——一句里只要含日语/韩语，整句送 CosyVoice3（克隆音色、自然连读），
+纯中文/英文句走 edge-tts（快、免费）。
+
+```bash
+# 第一步：从 视频文案.md 提取段落 [{"id":"s01","text":"..."}] 存 segments.json
+# 第二步：路由合成（输出契约不变：tts/sXX.wav + durations.json）
+CV_FP16=1 PYTHONPATH="D:/code/CosyVoice/third_party/Matcha-TTS" \
+  python "<skill根>/scripts/hybrid_tts.py" --segments segments.json --outdir tts/ \
+  --voice zh-CN-XiaoxiaoNeural
+```
+
+- **音色一致性（默认保证）**：不传 `--ref-wav` 时，脚本自动用与 `--voice` 相同的 edge-tts 音色
+  合成 10s 参考音频供 CosyVoice 克隆——全片 edge-tts 句与 CosyVoice 句同源一个声线；
+  要用别的音色（真人素材）时显式传 `--ref-wav`。
+  已知取舍（用户 2026-11-09 拍板）：混合路由下两引擎音色相似度约 0.6，有可感差异，
+  **速度优先，接受此差异**；仅当用户明确要求音色完全一致时才用 `--engine cosy`（全片
+  CosyVoice，5 分钟旁白约 80 分钟后台）。
+- **路由规则**：句含假名（\u3040-\u30ff）或谚文 → CosyVoice3 cross_lingual；否则 edge-tts。
+- **日语转片假名**：CosyVoice3 官方要求日语用片假名（含平假名/日语汉字的句子由脚本经 pykakasi
+  自动转写，纯片假名外来语句如「ラーメン」直读不转）；转写结果抽查多音字读音。
+- **静音与对齐纪律不变**：脚本统一裁首尾静音（-45dB，保留 0.06s/0.15s 呼吸）+ 0.22s 句间间隙，
+  align-subs.mjs 的静音反推对齐照常可用；`durations.json` 以 ffprobe 实测为准。
+- **语速差**：CosyVoice 与 edge-tts 语速感略有差异，跨引擎句间用 gap 缓冲；
+  整体偏慢时给 edge-tts 加 `--rate +5%` 微调（CosyVoice 用 `speed` 参数同理）。
+- 引擎能力边界：edge-tts 中文音色会**直接吞掉假名词**，含假名的句子严禁送 edge-tts。
+
 ## 本 skill 资源
 
 | 路径 | 用途 |
 |---|---|
 | [`scripts/align-subs.mjs`](scripts/align-subs.mjs) | 字幕句级强制对齐：silencedetect 反推每句真实起点，三级策略（1:1 → 合并最小间隙 → 按字数分摊） |
+| [`scripts/hybrid_tts.py`](scripts/hybrid_tts.py) | 混合语种整句路由 TTS：日语/韩语句→CosyVoice3（克隆音色），中文句→edge-tts，统一裁静音拼接，输出契约不变 |

@@ -132,8 +132,10 @@ metadata:
 - ❌ 每场转场都是同一个 fade
 - ❌ 纯色背景 + 居中单元素、无任何纹理层
 - ❌ 结尾静止帧 / "谢谢观看"白屏
-- ✅ 风格基调以同目录两份方法论为准：基础 7 风格 [style-7-methods.md](style-7-methods.md)
-  + 开源衍生 5 风格 [style-open-source.md](style-open-source.md)（合计 12 种），做视频前先读
+- ✅ 风格基调以 Step 0 定稿的 341 风格库编号为准；Remotion 实现查同目录两份落地手册：
+  [style-7-methods.md](style-7-methods.md)（像素/复古电视/手绘绘本/3D/产品宣传/印刷排版）
+  + [style-open-source.md](style-open-source.md)（Neo-Brutalism/暗色极简/发光渐变/草图黑板/数据大屏），
+  做视频前先读
 
 ## 11. 标准镜头模板（可直接抄的组合拳）
 
