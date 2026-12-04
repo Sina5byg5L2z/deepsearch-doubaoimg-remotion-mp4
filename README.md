@@ -4,7 +4,7 @@
 
 > 整套流程已在真实项目（RADWIMPS 乐队专题视频，31 个场景、31000+ 帧、5.5 分钟成片）中完整跑通并多次迭代，每个环节的规则都来自实战踩坑后的复盘，不是理论方法论。
 >
-> 当前版本 **v2.3**，含 7 个 skill（1 个编排层 + 5 个阶段 skill + 1 个渲染前置门禁）。
+> 当前版本 **v2.3**，含 8 个 skill（1 个编排层 + 5 个阶段 skill + 1 个渲染前置门禁 + 1 个配音路由）。
 
 ## 流水线总览
 
@@ -27,6 +27,7 @@
 | [`skills/doubao-images`](skills/doubao-images/SKILL.md) | 03 插画生成 | 豆包 CDP 自动化脚本、批量重试与断点续跑、插画提示词模板、水印裁剪 |
 | [`skills/remotion-film`](skills/remotion-film/SKILL.md) | 04 视频合成 | 工程结构、timeline 构建器、声画同步硬规则、**12 种风格样板**（7 基础 + 5 个开源项目衍生：Geist/Neo-Brutalism/Aceternity/roughjs/ECharts）、剪辑手法强化指南 |
 | [`skills/remotion-render-delivery`](skills/remotion-render-delivery/SKILL.md) | 05 渲染交付 | 渲染前检查清单、日志看门狗、渲染监控网页、ffmpeg 混音封装坑、抽帧 QA、发布包 |
+| [`skills/hybrid-tts`](skills/hybrid-tts/SKILL.md) | 02·配音路由 | noun 模式名词级路由：日语名词（假名串自动检测 + terms 读音表登记罗马字日语词）送 CosyVoice3，中文块 edge-tts 拼接；名词缓存（同读音只合成一次）、ja_terms_report 发音核对报告防错读漏读，输出契约与流水线零改动 |
 | [`skills/remotion-render-preflight`](skills/remotion-render-preflight/SKILL.md) | 05 渲染前置门禁 | 两层检查：管线冒烟 + **内容级质量门**（检验片全量抽帧、观众视角验收清单）。**质量门全绿才允许启动全片渲染，评判标准 = 过门后一次全量渲染不再有任何问题**；ffmpeg 抽帧验证不限轮、起 Chrome 的验证限轮防压机 |
 
 每个 skill 目录里的 `SKILL.md` 都是独立可用的 Agent skill（含 `name` / `description` / `license` frontmatter），既可以在一个 Agent 会话里按 调研→文案→插画→合成→渲染 串成完整流水线，也可以单独取用某一环。

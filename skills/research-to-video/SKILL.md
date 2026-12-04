@@ -3,7 +3,7 @@ name: research-to-video
 description: 全自动视频流水线总入口：深度调研 → 文案分镜 → 图片供给（豆包生图/代码绘图/搜图按需路由） → Remotion 合成 → 渲染 QA 发布。当用户给出一个选题要做视频（B站/科普/专题）时使用，按阶段编排 video-research、video-script、doubao-images、remotion-film、remotion-render-delivery 五个子 skill。触发词：做视频、选题成片、全自动视频流水线。
 license: MIT
 metadata:
-  version: "2.2"
+  version: "2.3"
   stage: "orchestrator"
 ---
 
@@ -75,9 +75,26 @@ metadata:
    先查其爆款结构库；没有则按 video-script 的钩子类型自行选型），写完跑完八项自检并全过。
    向用户展示文案时，逻辑大纲放在最前面给用户先审。
 6. **[必须] 产物零过程叙述**：文案、台词、字幕、画面文本只含对观众有用的内容；工作过程叙述与制作标记
-   （「我们加快了节奏」「已优化」「定稿」）禁入任何交付物，验收结论只进汇报（证据留日志与抽帧）。
+   （「我们按这个节奏来」「已优化」「定稿」）禁入任何交付物，验收结论只进汇报（证据留日志与抽帧）。
 7. **[必须] 抽帧 QA**：渲完抽 5–9 帧目检，发现问题改完重渲再交付。
 8. **[建议] 提速参数、风格混搭、发布时段优化**等按需取用，不作为流程门槛。
+
+## 配音（TTS）路由（[必须]，阶段 4 合成之前完成）
+
+全片配音统一走独立 skill [`hybrid-tts`](../hybrid-tts/SKILL.md) 的 `hybrid_tts.py`
+（真身 `~/.agents/skills/hybrid-tts/scripts/`，CosyVoice 仓库 `D:/code/CosyVoice`，模型 `C:/models/Fun-CosyVoice3-0.5B`）：
+
+- **[必须] noun 模式（默认）**：文案里的日语名词（假名串 + terms 读音表术语）单独送 CosyVoice3，
+  中文块走 edge-tts 拼接。一般整段话里只有名词是日语，不许把含日语的整句都送 CosyVoice，
+  也不许让中文 TTS 直接读假名（实测错读案例：YOASOBI 的 ヨアソビ 被中文 TTS 读成「ヨアソバイ」）。
+- **[必须] 读音表先行**：写完文案就登记 `terms.json`——分类标准是词的**语言**不是写法：
+  日文名词送 CosyVoice（假名串自动检测；罗马字写法的日语词如 YOASOBI 正读是日文ヨアソビ，
+  检测不到必须登记 kana——上期实测中文 TTS 把 YOASOBI 读成ヨアソバイ）；英文名词
+  （Bump of Chicken/Tummy/RADWIMPS，实测读音正确）与汉字歌名（有心论/夢番地，默认中文读法）
+  不登记不路由；读音拿不准先查证，禁凭印象。
+- **[必须] 渲染前核对读音**：`ja_terms_report.json` 的 `sent_reading` 逐条核对，
+  `terms_not_found` 非空（拼写错/文案漏改）必须处理后重跑；配音完成 ≠ 读音正确，报告核对通过才算。
+- 输出契约 `tts/sXX.wav + durations.json` 不变，`durations.json` 是阶段 4 `build-timeline` 的输入。
 
 ## 典型目录约定（工作区）
 
