@@ -10,6 +10,10 @@
 // 用法:
 //   node gate-stills.mjs <entryPoint> <compositionId> <outDir> <framesFile> [scale] [publicDir]
 //   framesFile: 每行一个帧号（从 timeline.json × fps 推导，禁止拍脑袋均匀撒点）
+//   publicDir:  【字体/静态资源 404 时必须显式传】bundle() 不读 remotion.config.js，
+//              config 里的 setPublicDir 只对 CLI 生效；工程字体放 public/ 下时
+//              必须把 <工程>/public 作为第 6 参数传入，否则 FontFace 404 静默回退
+//              系统字体，版面目测失真（font 宽度/换行都会变）。
 // 退出码: 全部成功 = GATE_STILLS_DONE；任一失败 = GATE_STILLS_FAIL（退出码 1）
 import fs from 'node:fs';
 import path from 'node:path';
